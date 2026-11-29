@@ -1,0 +1,183 @@
+{
+  "seed": 20261129,
+  "generatedAt": "seeded-offline",
+  "capsuleTokens": 3160,
+  "modes": {
+    "no-memory": {
+      "macro": 0.1,
+      "scores": {
+        "verbatim-needle": 0,
+        "paraphrase-cue": 0,
+        "multi-hop": 0,
+        "decision-consistency": 0,
+        "code-continuity": 0,
+        "open-loop": 0,
+        "temporal-order": 0,
+        "abstention": 1,
+        "ten-session-horizon": 0,
+        "prefix-cache": 0
+      }
+    },
+    "naive-summary-handoff": {
+      "macro": 0,
+      "scores": {
+        "verbatim-needle": 0,
+        "paraphrase-cue": 0,
+        "multi-hop": 0,
+        "decision-consistency": 0,
+        "code-continuity": 0,
+        "open-loop": 0,
+        "temporal-order": 0,
+        "abstention": 0,
+        "ten-session-horizon": 0,
+        "prefix-cache": 0
+      }
+    },
+    "lexical-rag-only": {
+      "macro": 0.4,
+      "scores": {
+        "verbatim-needle": 1,
+        "paraphrase-cue": 1,
+        "multi-hop": 0,
+        "decision-consistency": 0,
+        "code-continuity": 1,
+        "open-loop": 0,
+        "temporal-order": 0,
+        "abstention": 1,
+        "ten-session-horizon": 0,
+        "prefix-cache": 0
+      }
+    },
+    "ctxpatch-no-graph": {
+      "macro": 0.9,
+      "scores": {
+        "verbatim-needle": 1,
+        "paraphrase-cue": 1,
+        "multi-hop": 0,
+        "decision-consistency": 1,
+        "code-continuity": 1,
+        "open-loop": 1,
+        "temporal-order": 1,
+        "abstention": 1,
+        "ten-session-horizon": 1,
+        "prefix-cache": 1
+      }
+    },
+    "ctxpatch-no-ledger": {
+      "macro": 0.7,
+      "scores": {
+        "verbatim-needle": 1,
+        "paraphrase-cue": 1,
+        "multi-hop": 1,
+        "decision-consistency": 0,
+        "code-continuity": 1,
+        "open-loop": 0,
+        "temporal-order": 0,
+        "abstention": 1,
+        "ten-session-horizon": 1,
+        "prefix-cache": 1
+      }
+    },
+    "ctxpatch-full": {
+      "macro": 1,
+      "scores": {
+        "verbatim-needle": 1,
+        "paraphrase-cue": 1,
+        "multi-hop": 1,
+        "decision-consistency": 1,
+        "code-continuity": 1,
+        "open-loop": 1,
+        "temporal-order": 1,
+        "abstention": 1,
+        "ten-session-horizon": 1,
+        "prefix-cache": 1
+      }
+    }
+  },
+  "tasks": {
+    "verbatim-needle": {
+      "no-memory": 0,
+      "naive-summary-handoff": 0,
+      "lexical-rag-only": 1,
+      "ctxpatch-no-graph": 1,
+      "ctxpatch-no-ledger": 1,
+      "ctxpatch-full": 1
+    },
+    "paraphrase-cue": {
+      "no-memory": 0,
+      "naive-summary-handoff": 0,
+      "lexical-rag-only": 1,
+      "ctxpatch-no-graph": 1,
+      "ctxpatch-no-ledger": 1,
+      "ctxpatch-full": 1
+    },
+    "multi-hop": {
+      "no-memory": 0,
+      "naive-summary-handoff": 0,
+      "lexical-rag-only": 0,
+      "ctxpatch-no-graph": 0,
+      "ctxpatch-no-ledger": 1,
+      "ctxpatch-full": 1
+    },
+    "decision-consistency": {
+      "no-memory": 0,
+      "naive-summary-handoff": 0,
+      "lexical-rag-only": 0,
+      "ctxpatch-no-graph": 1,
+      "ctxpatch-no-ledger": 0,
+      "ctxpatch-full": 1
+    },
+    "code-continuity": {
+      "no-memory": 0,
+      "naive-summary-handoff": 0,
+      "lexical-rag-only": 1,
+      "ctxpatch-no-graph": 1,
+      "ctxpatch-no-ledger": 1,
+      "ctxpatch-full": 1
+    },
+    "open-loop": {
+      "no-memory": 0,
+      "naive-summary-handoff": 0,
+      "lexical-rag-only": 0,
+      "ctxpatch-no-graph": 1,
+      "ctxpatch-no-ledger": 0,
+      "ctxpatch-full": 1
+    },
+    "temporal-order": {
+      "no-memory": 0,
+      "naive-summary-handoff": 0,
+      "lexical-rag-only": 0,
+      "ctxpatch-no-graph": 1,
+      "ctxpatch-no-ledger": 0,
+      "ctxpatch-full": 1
+    },
+    "abstention": {
+      "no-memory": 1,
+      "naive-summary-handoff": 0,
+      "lexical-rag-only": 1,
+      "ctxpatch-no-graph": 1,
+      "ctxpatch-no-ledger": 1,
+      "ctxpatch-full": 1
+    },
+    "ten-session-horizon": {
+      "no-memory": 0,
+      "naive-summary-handoff": 0,
+      "lexical-rag-only": 0,
+      "ctxpatch-no-graph": 1,
+      "ctxpatch-no-ledger": 1,
+      "ctxpatch-full": 1
+    },
+    "prefix-cache": {
+      "no-memory": 0,
+      "naive-summary-handoff": 0,
+      "lexical-rag-only": 0,
+      "ctxpatch-no-graph": 1,
+      "ctxpatch-no-ledger": 1,
+      "ctxpatch-full": 1
+    }
+  },
+  "notes": [
+    "ten handoffs, last capsule 3160 tokens, prefix immutable=true",
+    "second-request prefix hit rate for ctxpatch=0.992"
+  ]
+}

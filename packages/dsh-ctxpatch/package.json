@@ -1,0 +1,68 @@
+{
+  "name": "dsh-ctxpatch",
+  "version": "0.1.0",
+  "description": "海马体情景记忆：跨会话无损续接、联想回忆与 DeepSeek 前缀缓存纪律。",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "dsh-plugin",
+    "ctxpatch",
+    "memory",
+    "hippocampus",
+    "prefix-cache",
+    "deepseek"
+  ],
+  "engines": {
+    "node": ">=22.13",
+    "dsh": ">=0.2.2 <0.3.0"
+  },
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepare": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test dist/test/*.test.js"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "catalog": {
+      "title": {
+        "zh": "上下文修补器",
+        "en": "Context Patcher"
+      },
+      "description": {
+        "zh": "用海马体式情景记忆做跨会话续接：原始回合不压缩丢失，线索可联想召回，并遵守 DeepSeek 前缀缓存。",
+        "en": "Hippocampus-style episodic memory for cross-session continuation without lossy compaction, with DeepSeek prefix-cache discipline."
+      },
+      "tags": [
+        "memory",
+        "hippocampus",
+        "prefix-cache",
+        "context",
+        "handoff"
+      ]
+    }
+  },
+  "dependencies": {
+    "@dsh-ctxpatch/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}

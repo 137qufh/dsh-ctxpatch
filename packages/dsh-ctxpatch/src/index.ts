@@ -1,0 +1,6 @@
+export { apply, CTX_PATCH_SOURCE, defaultDbPath, inject, name } from './plugin.js'
+export type { Config } from './plugin.js'
+export { isHandoffPhrase } from './phrases.js'
+export { HIPPOCAMPUS_SECTION, SECTION_NAME } from './prompt.js'
+export { CtxPatchCompaction } from './compaction.js'
+export { HIPPOCAMPUS_SECTION as OPERATING_INSTRUCTIONS } from './prompt.js'

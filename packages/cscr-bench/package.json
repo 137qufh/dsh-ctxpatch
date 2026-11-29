@@ -1,0 +1,32 @@
+{
+  "name": "@dsh-ctxpatch/cscr-bench",
+  "version": "0.1.0",
+  "description": "CSCR-Bench: cross-session continuity and recall benchmark for ctxpatch.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test dist/test/*.test.js",
+    "bench": "tsc -p tsconfig.json && node dist/src/cli.js",
+    "bench:live": "tsc -p tsconfig.json && node dist/src/live.js"
+  },
+  "dependencies": {
+    "@dsh-ctxpatch/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}

@@ -1,0 +1,12 @@
+# dsh-ctxpatch — hippocampus episodic memory.
+# Inserts one bundle row. `name` resolves to this package's export, which is
+# the Cordis plugin (name / inject / apply). Schema defaults live in apply().
+
+- insert:
+    - id: ctxpatch
+      name: dsh-ctxpatch
+      config:
+        crossWorkspaceSearch: false
+        consolidator: heuristic
+        tokenBudget: 3200
+        llmModel: deepseek-flash
