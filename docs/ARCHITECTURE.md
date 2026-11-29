@@ -47,7 +47,7 @@
 
 产物在交接时写入文件 SHA-256 和当时的 `git HEAD`。
 
-默认巩固器是确定性规则（行首 `决定：` / `Decision:` 等）。可选的 LLM 巩固器走 DeepSeek Chat Completions，默认模型 `deepseek-flash`。系统提示是常量 `LLM_CONSOLIDATOR_SYSTEM`，已有账本放在用户消息的冻结摘要里，新回合追加在分隔线之后，方便前缀缓存。没有 API key 时 LLM 巩固器退回规则抽取。离线评测只用规则抽取，所以分数可复现。
+默认巩固器是确定性规则。显式行首（`决定：`、`待办：`、`取代：`、`Decision:`、`TODO:`）仍然优先。此外识别开发者口语：`我们决定用…`、`最终选定…`、`放弃 X，改用 Y`、`之后再补…`、`回头再补…`、`we decided to use…`、`let's switch from X to Y`。抽取出的句子必须带技术标记（标识符、路径，或数据库、迁移、锁、文献这类词）。午饭、咖啡、天气不会进账本。问句（以「吗」或 `?` 结尾）也不记成决定。可选的 LLM 巩固器走 DeepSeek Chat Completions，默认模型 `deepseek-flash`。系统提示是常量 `LLM_CONSOLIDATOR_SYSTEM`，已有账本放在用户消息的冻结摘要里，新回合追加在分隔线之后，方便前缀缓存。没有 API key 时 LLM 巩固器退回规则抽取。离线评测只用规则抽取，所以分数可复现。
 
 ## L2 图与 PageRank
 
@@ -90,7 +90,7 @@ r_{t+1} = (1-\alpha)\,W r_t + \alpha s, \quad \alpha = 0.15
 - 排序在进程内用 IDF 重叠，不依赖 bm25 的文档长度偶然性
 - 可选 `EmbeddingProvider`。默认没有。配置之后对前 20 条做 \(0.6\) 归一化词法/图分 \(+ 0.4\) 余弦。`HashingEmbedder` 是测试用的 32 维哈希袋，不上网。
 
-召回分数低于 0.35 或没有任何命中时 `abstained: true`，卡片为空。评测里的 Kubernetes 问题因此被拒绝，而不是编一段编排方案。
+召回分数低于 0.35，或没有任何命中时，`abstained: true`，卡片为空。若线索里的标识符（如 Redis、GraphQL）在当前工作区的词表里一个都没出现，即使旁边有「队列」这类普通词，也弃权。评测里的 Kubernetes / Kafka / GraphQL / Redis 四题因此被拒绝。
 
 ## 胶囊与漂移
 

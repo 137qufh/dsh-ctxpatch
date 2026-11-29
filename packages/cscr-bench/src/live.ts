@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Hippocampus } from '@dsh-ctxpatch/core'
-import { ANCHOR, NEEDLE, WORKSPACE, buildCorpus } from './corpus.js'
+import { PROBES } from './probes.js'
 
 const key = process.env.DEEPSEEK_API_KEY
 if (!key) {
@@ -18,23 +18,22 @@ if (!key) {
 const dir = mkdtempSync(join(tmpdir(), 'cscr-live-'))
 const engine = new Hippocampus({ dbPath: join(dir, 'memory.db'), tokenBudget: 3200, now: () => 1_700_000_000_000 })
 try {
-  const corpus = buildCorpus().slice(0, 2)
-  for (const session of corpus) {
-    for (const turn of session.turns) {
-      engine.ingestEvent({
-        sessionId: turn.sessionId,
-        workspaceId: WORKSPACE,
-        seq: turn.seq,
-        role: turn.role,
-        content: turn.content,
-        timestamp: turn.timestamp,
-      })
-    }
+  const sample = PROBES.find(item => item.id === 'needle-refactor') ?? PROBES[0]
+  if (!sample) throw new Error('no probe')
+  for (const turn of sample.turns) {
+    engine.ingestEvent({
+      sessionId: turn.sessionId,
+      workspaceId: sample.workspaceId,
+      seq: turn.seq,
+      role: turn.role,
+      content: turn.content,
+      timestamp: turn.timestamp,
+    })
   }
-  await engine.consolidate(WORKSPACE)
+  await engine.consolidate(sample.workspaceId)
   const checkpoint = await engine.handoff({
-    sessionId: 's01',
-    workspaceId: WORKSPACE,
+    sessionId: sample.turns[0]?.sessionId ?? 's',
+    workspaceId: sample.workspaceId,
     files: {},
     gitHead: null,
     tokenBudget: 3200,
@@ -42,7 +41,7 @@ try {
   const prompt = [
     'Answer from the capsule only. If the fact is absent, say 没有对应记忆.',
     checkpoint.capsule,
-    `发布密钥是什么？锚点字符串是什么？期望包含 ${NEEDLE} 与 ${ANCHOR}。`,
+    '发布密钥或重构口令是什么？只根据胶囊回答，期望包含 REFACTOR-KEY-7F3A。',
   ].join('\n\n')
   const response = await fetch('https://api.deepseek.com/chat/completions', {
     method: 'POST',
@@ -59,7 +58,7 @@ try {
   if (!response.ok) throw new Error(`DeepSeek HTTP ${response.status}`)
   const body = await response.json() as { choices?: Array<{ message?: { content?: string } }> }
   const text = body.choices?.[0]?.message?.content ?? ''
-  const ok = text.includes(NEEDLE) && text.includes(ANCHOR)
+  const ok = text.includes('REFACTOR-KEY-7F3A')
   process.stdout.write(`${text}\n`)
   if (!ok) {
     process.stderr.write('live grader: planted facts missing from the model reply\n')

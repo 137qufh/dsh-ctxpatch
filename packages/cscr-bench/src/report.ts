@@ -9,7 +9,7 @@ const TASK_LABELS: Record<TaskId, string> = {
   'open-loop': '未闭环',
   'temporal-order': '时间顺序',
   'abstention': '拒绝编造',
-  'ten-session-horizon': '十次交接',
+  'ten-session-horizon': '多次交接取回',
   'prefix-cache': '前缀缓存',
 }
 
@@ -26,13 +26,13 @@ export function renderMarkdown(report: BenchReport): string {
   return [
     '# CSCR-Bench latest',
     '',
-    `Seed \`${report.seed}\`. Offline heuristic consolidator, no API key. Capsule tokens: **${report.capsuleTokens}**.`,
+    `Seed \`${report.seed}\`. ${report.probeCount} probes. Mean capsule **${report.meanCapsuleTokens}** tokens (max ${report.maxCapsuleTokens}). Prefix-cache hit rate **${report.prefixCacheHitRate.toFixed(3)}**.`,
     '',
     ...lines,
     '',
     ...report.notes.map(note => `- ${note}`),
     '',
-    'Scores are 0 or 1 per task. `ctxpatch-full` keeps L0 verbatim episodes, the L1 ledger, and L2 PageRank. Ablations drop the graph or the ledger. Baselines have no lossless store.',
+    'Each cell is accuracy over the probes in that task (not a single 0/1). `ctxpatch-full` keeps L0 episodes, the L1 ledger, and L2 PageRank. Ablations drop the graph or the ledger. Baselines have no lossless store.',
     '',
   ].join('\n')
 }

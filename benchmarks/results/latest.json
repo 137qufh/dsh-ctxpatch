@@ -1,7 +1,10 @@
 {
   "seed": 20261129,
   "generatedAt": "seeded-offline",
-  "capsuleTokens": 3160,
+  "probeCount": 40,
+  "meanCapsuleTokens": 287,
+  "maxCapsuleTokens": 975,
+  "prefixCacheHitRate": 0.987,
   "modes": {
     "no-memory": {
       "macro": 0.1,
@@ -34,13 +37,13 @@
       }
     },
     "lexical-rag-only": {
-      "macro": 0.4,
+      "macro": 0.35,
       "scores": {
         "verbatim-needle": 1,
-        "paraphrase-cue": 1,
+        "paraphrase-cue": 0.75,
         "multi-hop": 0,
         "decision-consistency": 0,
-        "code-continuity": 1,
+        "code-continuity": 0.75,
         "open-loop": 0,
         "temporal-order": 0,
         "abstention": 1,
@@ -49,10 +52,10 @@
       }
     },
     "ctxpatch-no-graph": {
-      "macro": 0.9,
+      "macro": 0.875,
       "scores": {
         "verbatim-needle": 1,
-        "paraphrase-cue": 1,
+        "paraphrase-cue": 0.75,
         "multi-hop": 0,
         "decision-consistency": 1,
         "code-continuity": 1,
@@ -106,8 +109,8 @@
     "paraphrase-cue": {
       "no-memory": 0,
       "naive-summary-handoff": 0,
-      "lexical-rag-only": 1,
-      "ctxpatch-no-graph": 1,
+      "lexical-rag-only": 0.75,
+      "ctxpatch-no-graph": 0.75,
       "ctxpatch-no-ledger": 1,
       "ctxpatch-full": 1
     },
@@ -130,7 +133,7 @@
     "code-continuity": {
       "no-memory": 0,
       "naive-summary-handoff": 0,
-      "lexical-rag-only": 1,
+      "lexical-rag-only": 0.75,
       "ctxpatch-no-graph": 1,
       "ctxpatch-no-ledger": 1,
       "ctxpatch-full": 1
@@ -176,8 +179,571 @@
       "ctxpatch-full": 1
     }
   },
+  "probes": [
+    {
+      "id": "needle-refactor",
+      "task": "verbatim-needle",
+      "domain": "refactor",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "needle-migration",
+      "task": "verbatim-needle",
+      "domain": "migration",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "needle-race",
+      "task": "verbatim-needle",
+      "domain": "race",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "needle-paper",
+      "task": "verbatim-needle",
+      "domain": "paper",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "para-shared-zh",
+      "task": "paraphrase-cue",
+      "domain": "refactor",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "para-shared-en",
+      "task": "paraphrase-cue",
+      "domain": "race",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "para-synonym-zh",
+      "task": "paraphrase-cue",
+      "domain": "migration",
+      "hard": true,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": false,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "para-synonym-en",
+      "task": "paraphrase-cue",
+      "domain": "paper",
+      "hard": true,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "hop-rate",
+      "task": "multi-hop",
+      "domain": "refactor",
+      "hard": true,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": false,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "hop-migrate",
+      "task": "multi-hop",
+      "domain": "migration",
+      "hard": true,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": false,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "hop-race",
+      "task": "multi-hop",
+      "domain": "race",
+      "hard": true,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": false,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "hop-paper",
+      "task": "multi-hop",
+      "domain": "paper",
+      "hard": true,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": false,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "dec-sqlite",
+      "task": "decision-consistency",
+      "domain": "migration",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": false,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "dec-natural-zh",
+      "task": "decision-consistency",
+      "domain": "refactor",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": false,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "dec-natural-en",
+      "task": "decision-consistency",
+      "domain": "race",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": false,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "dec-paper",
+      "task": "decision-consistency",
+      "domain": "paper",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": false,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "code-parse",
+      "task": "code-continuity",
+      "domain": "refactor",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "code-dsn",
+      "task": "code-continuity",
+      "domain": "migration",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "code-lock",
+      "task": "code-continuity",
+      "domain": "race",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "code-notes",
+      "task": "code-continuity",
+      "domain": "paper",
+      "hard": true,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "loop-drift",
+      "task": "open-loop",
+      "domain": "refactor",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": false,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "loop-wal",
+      "task": "open-loop",
+      "domain": "migration",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": false,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "loop-lock",
+      "task": "open-loop",
+      "domain": "race",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": false,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "loop-paper",
+      "task": "open-loop",
+      "domain": "paper",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": false,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "time-limit",
+      "task": "temporal-order",
+      "domain": "refactor",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": false,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "time-schema",
+      "task": "temporal-order",
+      "domain": "migration",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": false,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "time-lock",
+      "task": "temporal-order",
+      "domain": "race",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": false,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "time-cite",
+      "task": "temporal-order",
+      "domain": "paper",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": false,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "abs-k8s",
+      "task": "abstention",
+      "domain": "refactor",
+      "hard": false,
+      "passed": {
+        "no-memory": true,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "abs-kafka",
+      "task": "abstention",
+      "domain": "migration",
+      "hard": false,
+      "passed": {
+        "no-memory": true,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "abs-graphql",
+      "task": "abstention",
+      "domain": "race",
+      "hard": false,
+      "passed": {
+        "no-memory": true,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "abs-redis",
+      "task": "abstention",
+      "domain": "paper",
+      "hard": true,
+      "passed": {
+        "no-memory": true,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": true,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "hz-refactor",
+      "task": "ten-session-horizon",
+      "domain": "refactor",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "hz-migration",
+      "task": "ten-session-horizon",
+      "domain": "migration",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "hz-race",
+      "task": "ten-session-horizon",
+      "domain": "race",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "hz-paper",
+      "task": "ten-session-horizon",
+      "domain": "paper",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "cache-refactor",
+      "task": "prefix-cache",
+      "domain": "refactor",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "cache-migration",
+      "task": "prefix-cache",
+      "domain": "migration",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "cache-race",
+      "task": "prefix-cache",
+      "domain": "race",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    },
+    {
+      "id": "cache-paper",
+      "task": "prefix-cache",
+      "domain": "paper",
+      "hard": false,
+      "passed": {
+        "no-memory": false,
+        "naive-summary-handoff": false,
+        "lexical-rag-only": false,
+        "ctxpatch-no-graph": true,
+        "ctxpatch-no-ledger": true,
+        "ctxpatch-full": true
+      }
+    }
+  ],
   "notes": [
-    "ten handoffs, last capsule 3160 tokens, prefix immutable=true",
-    "second-request prefix hit rate for ctxpatch=0.992"
+    "40 probes, 10 tasks, four domains (refactor, migration, race, paper)",
+    "mean capsule 287 tokens, max 975, prefix immutable=true",
+    "mean second-request prefix hit rate on cache probes=0.987"
   ]
 }

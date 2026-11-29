@@ -10,6 +10,7 @@ export {
   buildConsolidatorMessages,
   frozenLedgerDigest,
 } from './llm.js'
+export { personalizedPageRank } from './ppr.js'
 export { checkRuntime } from './runtime.js'
 export { estimateTokens, tokenize } from './tokens.js'
 export { sha256 } from './hash.js'

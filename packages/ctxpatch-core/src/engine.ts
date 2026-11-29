@@ -46,6 +46,7 @@ export class Hippocampus {
   readonly store: MemoryStore
   readonly cache = new CacheDisciplineTracker()
   readonly options: HippocampusOptions
+  private closed = false
   private readonly consolidator: Consolidator
   private readonly embeddings: EmbeddingProvider | null
   private readonly now: () => number
@@ -70,6 +71,8 @@ export class Hippocampus {
   }
 
   close(): void {
+    if (this.closed) return
+    this.closed = true
     this.store.close()
   }
 
@@ -465,7 +468,11 @@ export class Hippocampus {
     }
 
     const best = ranked[0]?.score ?? 0
-    const abstained = ranked.length === 0 || best < 0.35
+    const named = parsed.identifiers.map(token => token.toLowerCase()).filter(token => token.length >= 3)
+    const scopedWorkspace = cross ? undefined : workspaceId
+    const namedMiss = scopedWorkspace !== undefined && named.length > 0
+      && named.every(token => this.store.tokenDocumentFrequency(scopedWorkspace, token) === 0)
+    const abstained = namedMiss || ranked.length === 0 || best < 0.35
     const decisions = useLedger ? this.matchLedger(scoped, 'decision', parsed.tokens, true) : []
     const openLoops = useLedger ? this.matchLedger(scoped, 'open_loop', parsed.tokens, true) : []
     if (abstained) {

@@ -24,7 +24,7 @@
 
 ## English overview
 
-`dsh-ctxpatch` is a DeepSeek Harness plugin and a harness-independent memory engine. It stores every turn in a local SQLite file, keeps a typed ledger that cites those turns, and recalls them with bilingual full-text search plus a graph walk. A handoff compiles a frozen working-memory capsule (resume point, active decisions, open loops, file hashes) instead of a lossy summary. New sessions boot from that capsule without rewriting the prefix, which is what DeepSeek's prompt cache needs. CSCR-Bench compares this with no-memory, summary handoff, and lexical RAG. On the seeded offline run, `ctxpatch-full` scores **1.000** macro versus **0.400** for lexical RAG and **0.000** for naive summaries.
+`dsh-ctxpatch` is a DeepSeek Harness plugin and a harness-independent memory engine. It stores every turn in a local SQLite file, keeps a typed ledger that cites those turns, and recalls them with bilingual full-text search plus a graph walk. A handoff compiles a frozen working-memory capsule (resume point, active decisions, open loops, file hashes) instead of a lossy summary. New sessions boot from that capsule without rewriting the prefix, which is what DeepSeek's prompt cache needs. CSCR-Bench has 40 probes across four domains. On the seeded offline run, `ctxpatch-full` scores **1.000** macro versus **0.350** for lexical RAG and **0.000** for naive summaries. Mean capsule size is 287 tokens; the cache probes' second-request prefix hit rate is 0.987.
 
 ## 安装
 
@@ -57,25 +57,25 @@ Git 安装会跑 `prepare` 编译 TypeScript。pnpm 10 需要在 profile 的 `pn
 
 也可以直接说「这个对话满了，我们从下一个对话开始」或 `session is full, continue in next session`。下一会话启动时注入一次冻结胶囊，并对照工作区文件报告漂移。
 
-## CSCR-Bench（种子 20261129，离线，无 API key）
+## CSCR-Bench（种子 20261129，40 题，离线，无 API key）
 
-十次强制交接后的胶囊为 **3160** token。`ctxpatch` 第二次请求的前缀命中率 **0.992**，前缀字节未变。
+每类 4 题，覆盖重构、库表迁移、竞态和论文笔记，并带干扰会话。单元格是该类准确率。平均胶囊 **287** token（最长 975，上限 4000）。缓存类题的第二次请求前缀命中率 **0.987**。
 
 | 任务 | no-memory | naive-summary | lexical-rag | no-graph | no-ledger | **full** |
 |---|---:|---:|---:|---:|---:|---:|
 | 逐字针回忆 | 0.00 | 0.00 | 1.00 | 1.00 | 1.00 | **1.00** |
-| 释义线索（稍加复习） | 0.00 | 0.00 | 1.00 | 1.00 | 1.00 | **1.00** |
+| 释义线索（稍加复习） | 0.00 | 0.00 | 0.75 | 0.75 | 1.00 | **1.00** |
 | 跨会话多跳 | 0.00 | 0.00 | 0.00 | 0.00 | 1.00 | **1.00** |
 | 决定一致性 | 0.00 | 0.00 | 0.00 | 1.00 | 0.00 | **1.00** |
-| 代码续接 | 0.00 | 0.00 | 1.00 | 1.00 | 1.00 | **1.00** |
+| 代码续接 | 0.00 | 0.00 | 0.75 | 1.00 | 1.00 | **1.00** |
 | 未闭环 | 0.00 | 0.00 | 0.00 | 1.00 | 0.00 | **1.00** |
 | 时间顺序 | 0.00 | 0.00 | 0.00 | 1.00 | 0.00 | **1.00** |
 | 拒绝编造 | 1.00 | 0.00 | 1.00 | 1.00 | 1.00 | **1.00** |
-| 十次交接 | 0.00 | 0.00 | 0.00 | 1.00 | 1.00 | **1.00** |
+| 多次交接取回 | 0.00 | 0.00 | 0.00 | 1.00 | 1.00 | **1.00** |
 | 前缀缓存 | 0.00 | 0.00 | 0.00 | 1.00 | 1.00 | **1.00** |
-| **宏平均** | 0.100 | 0.000 | 0.400 | 0.900 | 0.700 | **1.000** |
+| **宏平均** | 0.100 | 0.000 | 0.350 | 0.875 | 0.700 | **1.000** |
 
-`no-graph` 丢的是多跳；`no-ledger` 丢的是被取代的决定、已关闭的待办和时间顺序。完整对照与复现步骤在 [docs/BENCHMARK.md](docs/BENCHMARK.md)，原始结果在 [benchmarks/results/latest.md](benchmarks/results/latest.md)。
+多跳只在有图时成立。被取代的决定、已关闭的待办和时间顺序只在有账本时成立。有一个释义题要靠术语边才能从代号走到密钥，所以 `no-graph` 的释义准确率是 0.75。方法和原始结果在 [docs/BENCHMARK.md](docs/BENCHMARK.md) 与 [benchmarks/results/latest.md](benchmarks/results/latest.md)。
 
 ```sh
 pnpm test

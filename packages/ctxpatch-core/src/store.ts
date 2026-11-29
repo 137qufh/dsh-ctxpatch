@@ -238,6 +238,10 @@ export class MemoryStore {
     }
   }
 
+  tokenDocumentFrequency(workspaceId: string, token: string): number {
+    return num(this.db.prepare('SELECT df FROM token_df WHERE workspace_id = ? AND token = ?').get(workspaceId, token)?.df)
+  }
+
   idf(workspaceId: string, token: string): number {
     const n = num(this.db.prepare('SELECT COUNT(*) AS n FROM episodes WHERE workspace_id = ?').get(workspaceId)?.n)
     const df = num(this.db.prepare('SELECT df FROM token_df WHERE workspace_id = ? AND token = ?').get(workspaceId, token)?.df)

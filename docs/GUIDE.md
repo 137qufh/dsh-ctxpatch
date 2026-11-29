@@ -30,7 +30,7 @@ dsh plugin --profile demo add ./packages/dsh-ctxpatch
 
 `llm` 读取 `DEEPSEEK_API_KEY`。没有密钥时巩固自动退回规则，会话不会因此中断。
 
-从 git 安装时，pnpm 10 默认不跑依赖的 `prepare`。把包名写进 profile 的 `pnpm-workspace.yaml`：
+本仓库的 `pnpm install` 会先编译 `@dsh-ctxpatch/core`（它自己的 `prepare`），插件的 `prepare` 在核心的 `dist/` 还不存在时也会先编核心再编自己。从 git 安装插件时，pnpm 10 默认不跑依赖的 `prepare`。把包名写进 profile 的 `pnpm-workspace.yaml`：
 
 ```yaml
 allowBuilds:
@@ -96,7 +96,20 @@ allowBuilds:
 
 ## 账本怎么写才稳
 
-规则巩固器认这些行首（中英皆可）：
+规则巩固器认显式行首，也认下面这些说法（必须带技术词，闲聊不会入库）：
+
+```text
+我们决定用 node:sqlite 做本地存储。
+最终选定 APA 作为引用格式。
+放弃 Postgres，改用 node:sqlite。
+之后再补 wal 检查点测试。
+回头再补参考文献核对。
+we decided to use gRPC for the public API.
+let's switch from REST to gRPC for the API.
+TODO: add the lock-order regression
+```
+
+显式行首仍然可用：
 
 ```text
 目标：……

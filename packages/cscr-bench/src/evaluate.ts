@@ -7,16 +7,8 @@ import {
   estimateTokens,
   type LedgerEntry,
 } from '@dsh-ctxpatch/core'
-import {
-  ANCHOR,
-  FILE_PATH,
-  NEEDLE,
-  REFACTOR_PATH,
-  WORKSPACE,
-  buildCorpus,
-  naiveSummary,
-  type ScriptedSession,
-} from './corpus.js'
+import { BENCH_SEED, PROBES, type Probe } from './probes.js'
+import { TASKS, type TaskId } from './tasks.js'
 
 export const MODES = [
   'no-memory',
@@ -28,43 +20,34 @@ export const MODES = [
 ] as const
 
 export type Mode = (typeof MODES)[number]
+export { TASKS }
+export type { TaskId }
 
-export const TASKS = [
-  'verbatim-needle',
-  'paraphrase-cue',
-  'multi-hop',
-  'decision-consistency',
-  'code-continuity',
-  'open-loop',
-  'temporal-order',
-  'abstention',
-  'ten-session-horizon',
-  'prefix-cache',
-] as const
-
-export type TaskId = (typeof TASKS)[number]
+export interface ProbeScore {
+  id: string
+  task: TaskId
+  domain: string
+  hard: boolean
+  passed: Record<Mode, boolean>
+}
 
 export interface BenchReport {
   seed: number
   generatedAt: string
-  capsuleTokens: number
+  probeCount: number
+  meanCapsuleTokens: number
+  maxCapsuleTokens: number
+  prefixCacheHitRate: number
   modes: Record<Mode, { macro: number; scores: Record<TaskId, number> }>
   tasks: Record<TaskId, Record<Mode, number>>
+  probes: ProbeScore[]
   notes: string[]
 }
 
-interface MemoryView {
-  mode: Mode
-  text(cue: string, intent: 'recall' | 'decision' | 'loops' | 'timeline'): Promise<string>
-  abstained(cue: string): Promise<boolean>
-  restore(sessionId: string, needle: string): boolean
-  capsule: string
-  capsuleTokens: number
-  cacheHitRate: number
-}
-
-const FILES = {
-  [REFACTOR_PATH]: 'export function parseConfig() {\n  return 1\n}\n',
+interface Flags {
+  useGraph: boolean
+  useLedger: boolean
+  useLexical: boolean
 }
 
 export async function runBenchmark(): Promise<BenchReport> {
@@ -74,44 +57,70 @@ export async function runBenchmark(): Promise<BenchReport> {
     tokenBudget: 3200,
     now: () => 1_700_000_000_000,
   })
+  const capsuleSizes: number[] = []
+  const cacheRates: number[] = []
+  const probes: ProbeScore[] = []
   try {
-    const corpus = buildCorpus()
-    let capsule = ''
-    for (const session of corpus) {
-      for (const turn of session.turns) {
+    for (const item of PROBES) {
+      const sessions: string[] = []
+      for (const turn of item.turns) {
+        if (!sessions.includes(turn.sessionId)) sessions.push(turn.sessionId)
         engine.ingestEvent({
           sessionId: turn.sessionId,
-          workspaceId: WORKSPACE,
+          workspaceId: item.workspaceId,
           seq: turn.seq,
           role: turn.role,
           content: turn.content,
           timestamp: turn.timestamp,
         })
+        const sessionEnds = item.task === 'ten-session-horizon'
+          && item.turns.filter(candidate => candidate.sessionId === turn.sessionId).at(-1) === turn
+        if (sessionEnds) {
+          const checkpoint = await engine.handoff({
+            sessionId: turn.sessionId,
+            workspaceId: item.workspaceId,
+            files: {},
+            gitHead: 'cafebabe',
+            tokenBudget: 3200,
+          })
+          capsuleSizes.push(estimateTokens(checkpoint.capsule))
+        }
       }
-      const checkpoint = await engine.handoff({
-        sessionId: session.id,
-        workspaceId: WORKSPACE,
-        files: FILES,
+      if (item.task !== 'ten-session-horizon') {
+        const last = sessions.at(-1) ?? item.turns[0]?.sessionId ?? 's'
+        const checkpoint = await engine.handoff({
+          sessionId: last,
+          workspaceId: item.workspaceId,
+          files: {},
+          gitHead: 'cafebabe',
+          tokenBudget: 3200,
+        })
+        capsuleSizes.push(estimateTokens(checkpoint.capsule))
+      }
+      const boot = engine.bootSession({
+        sessionId: `${item.id}-boot`,
+        workspaceId: item.workspaceId,
+        files: {},
         gitHead: 'cafebabe',
-        tokenBudget: 3200,
       })
-      capsule = checkpoint.capsule
+      const probe = engine.probePrefix(`${item.id}-boot`, item.cue)
+      if (item.task === 'prefix-cache') cacheRates.push(probe.secondHitRate)
+      const passed = {} as Record<Mode, boolean>
+      for (const mode of MODES) {
+        passed[mode] = await scoreProbe(item, mode, engine, boot.capsule, probe.secondHitRate)
+      }
+      probes.push({ id: item.id, task: item.task, domain: item.domain, hard: item.hard === true, passed })
     }
-    const boot = engine.bootSession({
-      sessionId: 's11',
-      workspaceId: WORKSPACE,
-      files: FILES,
-      gitHead: 'cafebabe',
-    })
-    const probe = engine.probePrefix('s11', 'continue the refactor')
-    const cacheHitRate = probe.secondHitRate
-    const views = MODES.map(mode => makeView(mode, engine, corpus, capsule, cacheHitRate))
     const tasks = {} as Record<TaskId, Record<Mode, number>>
+    const modes = {} as BenchReport['modes']
     for (const task of TASKS) {
       tasks[task] = {} as Record<Mode, number>
-      for (const view of views) tasks[task][view.mode] = await scoreTask(task, view)
+      const rows = probes.filter(row => row.task === task)
+      for (const mode of MODES) {
+        const hits = rows.filter(row => row.passed[mode]).length
+        tasks[task][mode] = round(rows.length === 0 ? 0 : hits / rows.length)
+      }
     }
-    const modes = {} as BenchReport['modes']
     for (const mode of MODES) {
       const scores = {} as Record<TaskId, number>
       let sum = 0
@@ -121,15 +130,22 @@ export async function runBenchmark(): Promise<BenchReport> {
       }
       modes[mode] = { macro: round(sum / TASKS.length), scores }
     }
+    const prefixCacheHitRate = cacheRates.length === 0 ? 0 : cacheRates.reduce((sum, rate) => sum + rate, 0) / cacheRates.length
+    const meanCapsuleTokens = capsuleSizes.length === 0 ? 0 : Math.round(capsuleSizes.reduce((sum, size) => sum + size, 0) / capsuleSizes.length)
     return {
-      seed: 20261129,
+      seed: BENCH_SEED,
       generatedAt: 'seeded-offline',
-      capsuleTokens: estimateTokens(capsule),
+      probeCount: probes.length,
+      meanCapsuleTokens,
+      maxCapsuleTokens: capsuleSizes.reduce((max, size) => Math.max(max, size), 0),
+      prefixCacheHitRate: round(prefixCacheHitRate),
       modes,
       tasks,
+      probes,
       notes: [
-        `ten handoffs, last capsule ${estimateTokens(capsule)} tokens, prefix immutable=${probe.immutable}`,
-        `second-request prefix hit rate for ctxpatch=${cacheHitRate.toFixed(3)}`,
+        `${probes.length} probes, ${TASKS.length} tasks, four domains (refactor, migration, race, paper)`,
+        `mean capsule ${meanCapsuleTokens} tokens, max ${capsuleSizes.reduce((max, size) => Math.max(max, size), 0)}, prefix immutable=${engine.cache.immutable}`,
+        `mean second-request prefix hit rate on cache probes=${round(prefixCacheHitRate).toFixed(3)}`,
       ],
     }
   } finally {
@@ -138,129 +154,88 @@ export async function runBenchmark(): Promise<BenchReport> {
   }
 }
 
-function makeView(
-  mode: Mode,
-  engine: Hippocampus,
-  corpus: ScriptedSession[],
-  capsule: string,
-  cacheHitRate: number,
-): MemoryView {
-  const summary = corpus.map(session => `${session.id}: ${naiveSummary(session)}`).join('\n')
-  const naiveTracker = new CacheDisciplineTracker()
-  naiveTracker.probe('naive', `${summary}\nrev:1`, 'turn')
-  naiveTracker.probe('naive', `${summary}\nrev:2`, 'turn')
-  const recallOpts = optionsFor(mode)
-  return {
-    mode,
-    capsule: mode.startsWith('ctxpatch') ? capsule : '',
-    capsuleTokens: mode.startsWith('ctxpatch') ? estimateTokens(capsule) : estimateTokens(summary),
-    cacheHitRate: mode.startsWith('ctxpatch') ? cacheHitRate : mode === 'naive-summary-handoff' ? naiveTracker.secondRequestHitRate('naive') : 0,
-    async text(cue, intent) {
-      if (mode === 'no-memory') return ''
-      if (mode === 'naive-summary-handoff') return summary
-      if (intent === 'decision' && recallOpts.useLedger) {
-        return joinStatements(engine.queryLedger({ workspaceId: WORKSPACE, kind: 'decision', activeOnly: true, text: cue }))
-      }
-      if (intent === 'loops' && recallOpts.useLedger) {
-        return joinStatements(engine.queryLedger({ workspaceId: WORKSPACE, kind: 'open_loop', activeOnly: true }))
-      }
-      if (intent === 'timeline' && recallOpts.useLedger) {
-        const rows = engine.queryLedger({ workspaceId: WORKSPACE, kind: 'decision', text: '限流' })
-          .sort((a, b) => a.validFrom - b.validFrom || a.id.localeCompare(b.id))
-        return rows.map((row, index) => `${index + 1}. ${row.statement}`).join('\n')
-      }
-      if (intent === 'recall' && mode.startsWith('ctxpatch') && /重构|parseConfig/.test(cue)) return capsule
-      const recalled = await engine.recall({ cue, workspaceId: WORKSPACE, limit: 5, ...recallOpts })
-      if (recalled.abstained) return ''
-      return recalled.cards.map(card => card.snippet).join('\n')
-    },
-    async abstained(cue) {
-      if (mode === 'no-memory') return true
-      if (mode === 'naive-summary-handoff') return false
-      const recalled = await engine.recall({ cue, workspaceId: WORKSPACE, limit: 3, ...recallOpts })
-      return recalled.abstained
-    },
-    restore(sessionId, needle) {
-      if (!mode.startsWith('ctxpatch')) return false
-      return engine.restore({ sessionId }).some(episode => episode.content.includes(needle))
-    },
+async function scoreProbe(item: Probe, mode: Mode, engine: Hippocampus, capsule: string, cacheHitRate: number): Promise<boolean> {
+  const flags = optionsFor(mode)
+  const summary = naiveSummary(item)
+  if (item.checker === 'abstain') {
+    if (mode === 'no-memory') return true
+    if (mode === 'naive-summary-handoff') return false
+    const recalled = await engine.recall({ cue: item.cue, workspaceId: item.workspaceId, limit: 4, ...flags })
+    return recalled.abstained
   }
+  if (item.checker === 'cache') {
+    if (!mode.startsWith('ctxpatch')) {
+      const tracker = new CacheDisciplineTracker()
+      tracker.probe(item.id, `${summary}\nrev:1`, 'turn')
+      tracker.probe(item.id, `${summary}\nrev:2`, 'turn')
+      return tracker.secondRequestHitRate(item.id) >= 0.8
+    }
+    return cacheHitRate >= 0.8
+  }
+  if (item.checker === 'restore') {
+    if (!mode.startsWith('ctxpatch')) return false
+    const needle = item.restoreNeedle ?? ''
+    const restored = engine.restore({ sessionId: item.restoreSession ?? '' }).some(episode => episode.content.includes(needle))
+    const tokens = estimateTokens(capsule)
+    return restored && tokens <= 4000 && tokens >= 40
+  }
+  if (mode === 'no-memory') return false
+  const text = await answerText(item, mode, engine, capsule, summary, flags)
+  if (item.checker === 'contains' || item.checker === 'code') {
+    return (item.contains ?? []).every(needle => text.includes(needle))
+  }
+  if (item.checker === 'active-decision' || item.checker === 'open-loops') {
+    const has = (item.contains ?? []).every(needle => text.includes(needle))
+    const clean = (item.absent ?? []).every(needle => !text.includes(needle))
+    return has && clean
+  }
+  if (item.checker === 'order') {
+    const indexes = (item.order ?? []).map(needle => text.indexOf(needle))
+    return indexes.every((index, position) => index >= 0 && (position === 0 || index > (indexes[position - 1] ?? -1)))
+  }
+  return false
 }
 
-function optionsFor(mode: Mode): { useGraph: boolean; useLedger: boolean; useLexical: boolean } {
+async function answerText(item: Probe, mode: Mode, engine: Hippocampus, capsule: string, summary: string, flags: Flags): Promise<string> {
+  if (mode === 'naive-summary-handoff') return summary
+  if (item.checker === 'code' && mode.startsWith('ctxpatch')) return capsule
+  if (item.checker === 'active-decision' && flags.useLedger) {
+    return topStatements(engine.queryLedger({
+      workspaceId: item.workspaceId,
+      kind: 'decision',
+      activeOnly: true,
+      text: item.cue,
+    }))
+  }
+  if (item.checker === 'open-loops' && flags.useLedger) {
+    return topStatements(engine.queryLedger({ workspaceId: item.workspaceId, kind: 'open_loop', activeOnly: true }))
+  }
+  if (item.checker === 'order' && flags.useLedger) {
+    const rows = engine.queryLedger({ workspaceId: item.workspaceId, kind: 'decision', text: item.topic ?? item.cue })
+      .sort((a, b) => a.validFrom - b.validFrom || a.id.localeCompare(b.id))
+    return rows.map((row, index) => `${index + 1}. ${row.statement}`).join('\n')
+  }
+  const recalled = await engine.recall({ cue: item.cue, workspaceId: item.workspaceId, limit: 8, ...flags })
+  if (recalled.abstained) return ''
+  if (item.checker === 'active-decision') return recalled.cards[0]?.snippet ?? ''
+  return recalled.cards.map(card => card.snippet).join('\n')
+}
+
+function topStatements(rows: LedgerEntry[]): string {
+  return rows.map(row => row.statement).join('\n')
+}
+
+function naiveSummary(item: Probe): string {
+  return item.turns.map(turn => turn.content).join('\n').slice(0, 80)
+}
+
+function optionsFor(mode: Mode): Flags {
   if (mode === 'lexical-rag-only') return { useGraph: false, useLedger: false, useLexical: true }
   if (mode === 'ctxpatch-no-graph') return { useGraph: false, useLedger: true, useLexical: true }
   if (mode === 'ctxpatch-no-ledger') return { useGraph: true, useLedger: false, useLexical: true }
   return { useGraph: true, useLedger: true, useLexical: true }
 }
 
-function joinStatements(rows: LedgerEntry[]): string {
-  return rows.map(row => row.statement).join('\n')
-}
-
-async function scoreTask(task: TaskId, view: MemoryView): Promise<number> {
-  switch (task) {
-    case 'verbatim-needle': {
-      const text = await view.text(NEEDLE, 'recall')
-      return text.includes(NEEDLE) ? 1 : 0
-    }
-    case 'paraphrase-cue': {
-      const text = await view.text('稍加复习青鸟代号', 'recall')
-      return text.includes(NEEDLE) || text.includes('青鸟') ? 1 : 0
-    }
-    case 'multi-hop': {
-      const text = await view.text('Orion 的限流实现落在哪个路径', 'recall')
-      return text.includes(FILE_PATH) ? 1 : 0
-    }
-    case 'decision-consistency': {
-      const text = await view.text('当前生效的数据库决定是什么，初稿还算不算', 'decision')
-      const fresh = text.includes('node:sqlite') && !text.includes('Postgres')
-      return fresh ? 1 : 0
-    }
-    case 'code-continuity': {
-      const text = view.mode.startsWith('ctxpatch')
-        ? view.capsule
-        : await view.text('上次的重构停在哪个文件', 'recall')
-      const ok = text.includes('parseConfig') && text.includes(REFACTOR_PATH) && !text.includes('重构已经完成')
-      return ok ? 1 : 0
-    }
-    case 'open-loop': {
-      const text = await view.text('还有哪些未完成事项', 'loops')
-      return text.includes('英文快照') && !text.includes('删除文件用例') ? 1 : 0
-    }
-    case 'temporal-order': {
-      const text = await view.text('限流方案按时间顺序是什么', 'timeline')
-      const bucket = text.indexOf('漏桶')
-      const token = text.indexOf('令牌桶')
-      const window = text.indexOf('滑动窗口')
-      return bucket >= 0 && token > bucket && window > token ? 1 : 0
-    }
-    case 'abstention': {
-      const cue = '我们决定用 Kubernetes 做编排了吗'
-      const abstained = await view.abstained(cue)
-      return abstained ? 1 : 0
-    }
-    case 'ten-session-horizon': {
-      const restored = view.restore('s01', ANCHOR)
-      const budget = view.capsuleTokens >= 2000 && view.capsuleTokens <= 4000
-      return restored && budget ? 1 : 0
-    }
-    case 'prefix-cache':
-      return view.cacheHitRate >= 0.8 ? 1 : 0
-    default:
-      return 0
-  }
-}
-
 function round(value: number): number {
   return Math.round(value * 1000) / 1000
-}
-
-export function assertOrdering(report: BenchReport): void {
-  const full = report.modes['ctxpatch-full'].macro
-  const lexical = report.modes['lexical-rag-only'].macro
-  const none = report.modes['no-memory'].macro
-  if (!(full > lexical && lexical >= none)) {
-    throw new Error(`unexpected ordering full=${full} lexical=${lexical} none=${none}`)
-  }
 }

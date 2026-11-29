@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { Hippocampus, type EpisodeRole, type HandoffCheckpoint } from '@dsh-ctxpatch/core'
+import { Hippocampus, type DriftReport, type EpisodeRole, type HandoffCheckpoint } from '@dsh-ctxpatch/core'
 import { CtxPatchCompaction } from './compaction.js'
 import {
   eventText,
@@ -56,6 +56,7 @@ export function apply(ctx: DshContext, config: Config = {}): { engine: Hippocamp
   const pending = new Map<string, string>()
   const boots = new Map<string, { capsule: string; driftText: string; prefix: string }>()
   const injected = new Set<string>()
+  let lastDrift: DriftReport | null = null
   let activeWorkspace = config.workspaceId ?? 'default'
 
   ctx.effect(() => () => engine.close())
@@ -91,6 +92,7 @@ export function apply(ctx: DshContext, config: Config = {}): { engine: Hippocamp
       ? `[[ctxpatch-drift]]\n${driftLines.join('\n')}`
       : '[[ctxpatch-drift]] unchanged'
     boots.set(session.id, { capsule: boot.capsule, driftText, prefix: boot.prefix })
+    lastDrift = boot.drift
   })
 
   ctx.on('session/event', (session: SessionHandle, event: SessionEvent) => {
@@ -158,7 +160,7 @@ export function apply(ctx: DshContext, config: Config = {}): { engine: Hippocamp
     return typeof next === 'function' ? next() : undefined
   })
 
-  for (const command of createCommands(engine, config, pending)) ctx.commands.register(command)
+  for (const command of createCommands(engine, config, pending, () => lastDrift)) ctx.commands.register(command)
   for (const tool of createTools(engine, () => activeWorkspace, config)) ctx.tools.register(tool)
   ctx.compaction?.registerBackend(compaction)
   return { engine, compaction }
@@ -168,6 +170,7 @@ function createCommands(
   engine: Hippocampus,
   config: Config,
   pending: Map<string, string>,
+  driftOf: () => DriftReport | null,
 ): CommandRegistration[] {
   return [
     {
@@ -213,11 +216,16 @@ function createCommands(
       name: 'ctx-status',
       description: '记忆规模、活动检查点、工作区漂移和前缀缓存命中率。',
       handler: (invocation) => {
-        const workspaceId = workspaceOf(invocation.session, config)
+        const session = invocation.session
+        const workspaceId = workspaceOf(session, config)
         const stats = engine.stats()
         const sessions = engine.listSessions(workspaceId)
-        const checkpointId = pending.get(workspaceId)
-        const checkpoint = checkpointId ? checkpointId : 'none'
+        const checkpointId = pending.get(workspaceId) ?? 'none'
+        const paths = engine.queryLedger({ workspaceId, kind: 'artifact', activeOnly: true })
+          .map(entry => typeof entry.payload.path === 'string' ? entry.payload.path : entry.statement)
+        const drift = checkpointId !== 'none' && session?.cwd
+          ? engine.detectDrift(checkpointId, { cwd: session.cwd, filePaths: paths })
+          : driftOf()
         return {
           kind: 'success',
           text: [
@@ -225,7 +233,10 @@ function createCommands(
             `ledger: ${stats.activeLedger}/${stats.ledger}`,
             `sessions: ${sessions.length}`,
             `graph: ${stats.nodes} nodes, ${stats.edges} edges`,
-            `checkpoint: ${checkpoint}`,
+            `checkpoint: ${checkpointId}`,
+            `drift_modified: ${drift?.modified.length ?? 0}`,
+            `drift_deleted: ${drift?.deleted.length ?? 0}`,
+            `drift_added: ${drift?.added.length ?? 0}`,
             `cache_hit_rate: ${stats.cacheHitRate.toFixed(3)}`,
             `prefix_immutable: ${stats.prefixImmutable}`,
             `cross_workspace: ${config.crossWorkspaceSearch ?? false}`,

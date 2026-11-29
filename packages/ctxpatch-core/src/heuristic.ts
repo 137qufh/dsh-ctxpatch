@@ -36,6 +36,75 @@ function fieldValue(clauses: string[], labels: string[]): string | null {
   return null
 }
 
+const CASUAL = /午饭|午餐|咖啡|奶茶|天气|周末|电影|聊天|lunch|coffee|weather|weekend|movie|dinner/i
+const TECHNICAL = /数据库|迁移|重构|索引|论文|文献|参考|引用|限流|锁|死锁|schema|sqlite|postgres|mysql|grpc|wal|race|mutex|deadlock|citation|refactor|migration|api\b|ledger|hippocampus/i
+
+/** Keep casual chat out of the ledger. A hit needs a technical token, not only a verb. */
+export function isTechnicalStatement(text: string): boolean {
+  const value = text.trim()
+  if (value.length < 2) return false
+  if (/[吗?？]\s*$/.test(value)) return false
+  const hasIdentifier = /[A-Za-z][\w./:-]{2,}/.test(value)
+  const hasTechnical = TECHNICAL.test(value)
+  if (CASUAL.test(value) && !hasIdentifier && !hasTechnical) return false
+  return hasIdentifier || hasTechnical
+}
+
+function decisionFromSwitch(previous: string, next: string): ParsedLine | null {
+  const statement = next.replace(/[。．.]+$/g, '').trim()
+  const superseded = previous.replace(/[。．.]+$/g, '').trim()
+  if (!isTechnicalStatement(statement) || !isTechnicalStatement(superseded)) return null
+  return {
+    kind: 'decision',
+    statement,
+    payload: { statement, rationale: null, status: 'accepted', supersedes: superseded },
+    supersedes: superseded,
+    closeStatement: null,
+  }
+}
+
+function decisionFromChoice(choice: string): ParsedLine | null {
+  const statement = choice.replace(/[。．.]+$/g, '').trim()
+  if (!isTechnicalStatement(statement)) return null
+  return {
+    kind: 'decision',
+    statement,
+    payload: { statement, rationale: null, status: 'accepted', supersedes: null },
+    supersedes: null,
+    closeStatement: null,
+  }
+}
+
+function loopFrom(body: string): ParsedLine | null {
+  const statement = body.replace(/[。．.]+$/g, '').trim()
+  if (!isTechnicalStatement(statement)) return null
+  return {
+    kind: 'open_loop',
+    statement,
+    payload: { statement },
+    supersedes: null,
+    closeStatement: null,
+  }
+}
+
+/** Spoken or typed developer phrasing. Prefixed ledger lines stay higher precision and win first. */
+function parseNatural(line: string): ParsedLine | null {
+  const text = line.trim()
+  const switched = /^(?:放弃\s*(.+?)[，,]\s*改用\s*(.+)|let's switch from\s+(.+?)\s+to\s+(.+))$/i.exec(text)
+  if (switched) {
+    const previous = switched[1] ?? switched[3] ?? ''
+    const next = switched[2] ?? switched[4] ?? ''
+    return decisionFromSwitch(previous, next)
+  }
+  const chosen = /^(?:我们决定(?:采用|使用|用)|最终选定|we decided to (?:use|adopt))\s+(.+)$/i.exec(text)
+  if (chosen?.[1]) return decisionFromChoice(chosen[1])
+  const later = /^(?:之后再补|回头再补|之后再做)\s*(.+)$/.exec(text)
+  if (later?.[1]) return loopFrom(later[1])
+  const todo = /^TODO\s*[:：]\s*(.+)$/i.exec(text)
+  if (todo?.[1]) return loopFrom(todo[1])
+  return null
+}
+
 function parseLine(line: string): ParsedLine | null {
   const trimmed = line.trim().replace(/^[-*]\s*/, '')
   for (const rule of RULES) {
@@ -106,7 +175,7 @@ function parseLine(line: string): ParsedLine | null {
       closeStatement: null,
     }
   }
-  return null
+  return parseNatural(trimmed)
 }
 
 /** Deterministic extractor used for offline tests and as the default consolidator. */
